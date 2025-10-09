@@ -31,8 +31,8 @@ exports.login = async (req, res) => {
         return res.status(400).json({ errors: errors.array() });
     }
     try {
-        const { username, password } = req.body;
-        const user = await User.findOne({ username });
+        const { email, password } = req.body;
+        const user = await User.findOne({ email });
 
         if (!user || !(await bcrypt.compare(password, user.password))) {
             return res.status(401).json({ message: 'Invalid credentials' });

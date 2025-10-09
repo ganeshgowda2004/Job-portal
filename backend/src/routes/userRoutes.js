@@ -17,7 +17,7 @@ router.post(
 router.post(
     '/login',
     [
-        body('username').isString().trim().notEmpty(),
+        body('email').isEmail().notEmpty(),
         body('password').isString().notEmpty()
     ],
     login
