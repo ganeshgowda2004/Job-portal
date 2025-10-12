@@ -1,68 +1,46 @@
-import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
-import { login as apiLogin, register as apiRegister } from '../services/api';
-import toast from 'react-hot-toast';
+import React, { createContext, useState, useEffect } from "react";
 
-export const AuthContext = createContext({
-  token: null,
-  role: null,
-  isAuthenticated: false,
-  login: async () => {},
-  signup: async () => {},
-  logout: () => {},
-});
+export const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => localStorage.getItem('token'));
-  const [role, setRole] = useState(() => localStorage.getItem('role'));
+  // Initialize from localStorage so login persists across refresh
+  const [token, setToken] = useState(() => localStorage.getItem("token"));
+  const [role, setRole] = useState(() => localStorage.getItem("role"));
+  const [isAuthenticated, setIsAuthenticated] = useState(!!token);
 
+  // Keep `isAuthenticated` in sync with token
   useEffect(() => {
-    if (token) localStorage.setItem('token', token);
-    else localStorage.removeItem('token');
+    setIsAuthenticated(!!token);
   }, [token]);
 
-  useEffect(() => {
-    if (role) localStorage.setItem('role', role);
-    else localStorage.removeItem('role');
-  }, [role]);
+  // Called after successful login
+  const login = (tokenValue, roleValue) => {
+    localStorage.setItem("token", tokenValue);
+    localStorage.setItem("role", roleValue);
+    setToken(tokenValue);
+    setRole(roleValue);
+    setIsAuthenticated(true);
+  };
 
-  useEffect(() => {
-    const onStorage = (e) => {
-      if (e.key === 'token') {
-        setToken(e.newValue);
-      }
-      if (e.key === 'role') {
-        setRole(e.newValue);
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
-
-  const isAuthenticated = useMemo(() => Boolean(token), [token]);
-
-  const login = useCallback(async (credentials) => {
-    const { data } = await apiLogin(credentials);
-    setToken(data.token);
-    setRole(data.role || null);
-    toast.success('Logged in');
-    return data.role;
-  }, []);
-
-  const signup = useCallback(async (payload) => {
-    await apiRegister(payload);
-    toast.success('Registered successfully');
-  }, []);
-
-  const logout = useCallback(() => {
+  // Called when user logs out
+  const logout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
     setToken(null);
     setRole(null);
-    toast.success('Logged out');
-  }, []);
-
-  const value = useMemo(() => ({ token, role, isAuthenticated, login, signup, logout }), [token, role, isAuthenticated, login, signup, logout]);
+    setIsAuthenticated(false);
+  };
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider
+      value={{
+        token,
+        role,
+        isAuthenticated,
+        login,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
